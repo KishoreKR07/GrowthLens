@@ -9,7 +9,18 @@ from backend.prediction import predict_stock
 from backend.database import save_stock_analysis
 
 
-STOCK_SYMBOLS = ["RELIANCE", "TCS", "INFY"]
+STOCK_SYMBOLS = [
+    "RELIANCE",
+    "TCS",
+    "INFY",
+    "HDFCBANK",
+    "ICICIBANK",
+    "SBIN",
+    "ITC",
+    "TMPV",
+    "WIPRO",
+    "LT"
+]
 
 
 def update_all_stocks():
