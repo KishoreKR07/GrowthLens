@@ -1,0 +1,285 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GrowthLens | Stock Assistant</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<header>
+    <h2>📈 GrowthLens</h2>
+    <nav>
+        <a href="/">Dashboard</a>
+        <a href="#overview">Market Overview</a>
+        <a href="#about">About</a>
+    </nav>
+</header>
+
+<main>
+    <section class="welcome">
+        <h1>Welcome to GrowthLens</h1>
+        <p>Your smart companion for understanding the stock market.</p>
+    </section>
+
+    <section class="search">
+        <form action="/" method="GET">
+            <input
+                type="text"
+                name="symbol"
+                placeholder="Search RELIANCE, TCS, INFY..."
+                required>
+            <button type="submit">Search Stock</button>
+        </form>
+
+        {% if error %}
+            <p class="error">{{ error }}</p>
+        {% endif %}
+    </section>
+        {% if stock %}
+    <section class="stock-card">
+        <p>Selected Stock: {{ symbol }}</p>
+        <h2>{{ stock.name }}</h2>
+        <h1>₹{{ "%.2f"|format(stock.price) }}</h1>
+        <p class="change">{{ stock.change }} (Daily change)</p>
+    </section>
+
+    <section class="overview" id="overview">
+        <div class="card">
+            <h3>Day High</h3>
+           <h2>₹{{ "%.2f"|format(stock.high) }}</h2>
+        </div>
+
+        <div class="card">
+            <h3>Day Low</h3>
+            <h2>₹{{ "%.2f"|format(stock.low) }}</h2>
+        </div>
+
+        <div class="card">
+            <h3>Data Type</h3>
+            <h2>Yahoo Finance</h2>
+        </div>
+
+        <div class="card">
+            <h3>Relative Strength Index (RSI)</h3>
+
+            {% if stock.rsi is not none %}
+                <h2>{{ "%.2f"|format(stock.rsi) }}</h2>
+
+                {% if stock.rsi < 30 %}
+                    <p>Oversold Territory</p>
+                {% elif stock.rsi > 70 %}
+                    <p>Overbought Territory</p>
+                {% else %}
+                    <p>Neutral Zone</p>
+                {% endif %}
+
+            {% else %}
+                <h2>N/A</h2>
+            {% endif %}
+        </div>
+
+    </section>
+
+    <section class="chart-section">
+        <h2>Stock Price Overview</h2>
+        <p>Historical closing prices – Yahoo Finance.</p>
+        <canvas id="stockChart"></canvas>
+
+    {% if best_stock %}
+    <div class="card">
+        <h3>🏆 Best Performing Stock</h3>
+
+        {% if insight %}
+        <div class="card">
+            <h3>🤖 GrowthLens Stock Insights</h3>
+
+<section class="chart-section">
+    <h2>📰 Latest Market News</h2>
+    <p>Recent financial news related to your selected stock.</p>
+
+    {% if news %}
+        {% for article in news %}
+            <div class="card">
+                <h3>{{ article.title }}</h3>
+                {% if article.link != "#" %}
+                    <a href="{{ article.link }}" target="_blank">
+                        Read Full Article →
+                    </a>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>No market news available currently.</p>
+    {% endif %}
+</section>
+
+            <p>{{ insight }}</p>
+        </div>
+        {% endif %}
+
+        <h2>{{ best_stock }}</h2>
+        <h3>
+            {{ "%+.2f"|format(best_performance) }}%
+        </h3>
+        <p>Top performer over the last month</p>
+    </div>
+    {% endif %}
+
+    </section>
+
+<section class="chart-section">
+    <h2>📊 Stock Performance Comparison</h2>
+    <p>One-month percentage performance of selected stocks.</p>
+    <canvas id="comparisonChart"></canvas>
+
+    {% if comparison %}
+        <div class="comparison-results">
+            {% for name, performance in comparison.items() %}
+                <p>
+                    <strong>{{ name }}:</strong>
+                    {{ "%+.2f"|format(performance) }}%
+                </p>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>Comparison data is currently unavailable.</p>
+    {% endif %}
+</section>
+
+    {% endif %}
+
+    <section id="about">
+        <h2>About GrowthLens</h2>
+        <p>
+            GrowthLens is an AI-powered stock market assistant
+            designed to analyse financial data and explain
+            market movements in simple language.
+        </p>
+    </section>
+    
+</main>
+
+<footer>
+    <p>© 2026 GrowthLens | Learning and analysis platform</p>
+</footer>
+
+<script>
+
+const historyData = {{ stock.history | tojson if stock else '[]' }};
+const movingAverage = {{ stock.moving_average | tojson if stock else '[]' }};
+if (historyData.length > 0) {
+
+    new Chart(document.getElementById("stockChart"), {
+
+        type: "line",
+
+        data: {
+            labels: [
+                "Day 1", "Day 2", "Day 3",
+                "Day 4", "Day 5", "Day 6", "Day 7"
+            ],
+
+            
+datasets: [
+    {
+        label: "Stock Price (₹)",
+        data: historyData,
+        borderColor: "#38bdf8",
+        backgroundColor: "rgba(56,189,248,0.12)",
+        fill: true,
+        tension: 0.4
+    },
+    {
+        label: "5-Day Moving Average",
+        data: movingAverage,
+        borderColor: "#f59e0b",
+        backgroundColor: "transparent",
+        fill: false,
+        tension: 0.3,
+        spanGaps: true
+    }
+]
+
+        },
+
+        options: {
+            responsive: true,
+
+            plugins: {
+                legend: {
+                    labels: {
+                        color: "white"
+                    }
+                }
+            },
+
+            scales: {
+                x: {
+                    ticks: {
+                        color: "white"
+                    }
+                },
+
+                y: {
+                    ticks: {
+                        color: "white"
+                    }
+                }
+            }
+        }
+
+    });
+
+}
+
+const comparisonLabels = {{ comparison.keys() | list | tojson }};
+const comparisonValues = {{ comparison.values() | list | tojson }};
+
+if (comparisonLabels.length > 0) {
+    new Chart(document.getElementById("comparisonChart"), {
+        type: "bar",
+        data: {
+            labels: comparisonLabels,
+            datasets: [{
+                label: "1-Month Performance (%)",
+                data: comparisonValues,
+                backgroundColor: comparisonValues.map(value =>
+                    value >= 0 ? "#22c55e" : "#ef4444"
+                ),
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: "white"
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    ticks: { color: "white" }
+                },
+                y: {
+                    ticks: {
+                        color: "white",
+                        callback: value => value + "%"
+                    }
+                }
+            }
+        }
+    });
+}
+
+</script>
+
+</body>
+</html>
