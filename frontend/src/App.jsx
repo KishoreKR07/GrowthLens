@@ -4,7 +4,26 @@ import Plotly from 'plotly.js-dist-min'
 import './App.css'
 
 function App() {
-  const [symbol, setSymbol] = useState('RELIANCE')
+  const [symbol, setSymbol] = useState('')
+  const [marketData, setMarketData] = useState(null)
+  const indiaTime = new Date(
+  new Date().toLocaleString('en-US', {
+    timeZone: 'Asia/Kolkata'
+  })
+)
+
+const day = indiaTime.getDay()
+const minutes = indiaTime.getHours() * 60 + indiaTime.getMinutes()
+
+const hasMarketData = marketData &&
+  Object.values(marketData).some(index => index?.value != null)
+
+const marketStatus = !hasMarketData
+  ? 'Data unavailable'
+  : day >= 1 && day <= 5 && minutes >= 555 && minutes < 930
+    ? 'Scheduled trading hours'
+    : 'Outside trading hours'
+  const [activeSection, setActiveSection] = useState('dashboard')
   const [stock, setStock] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -13,14 +32,32 @@ function App() {
   const [updateMessage, setUpdateMessage] = useState('')
 
   const [history, setHistory] = useState([])
+  const [chartRange, setChartRange] = useState('3M')
   const chartRef = useRef(null)
   const comparisonChartRef = useRef(null)
+  const filteredHistory = chartRange === 'ALL'
+  ? history
+  : history.filter((item) => {
+      const date = new Date(item.date)
+      const cutoff = new Date()
+
+      const months = {
+        '1M': 1,
+        '3M': 3,
+        '6M': 6,
+        '1Y': 12
+      }
+
+      cutoff.setMonth(cutoff.getMonth() - months[chartRange])
+
+      return date >= cutoff
+    })
   const [prediction, setPrediction] = useState(null)
   const [news, setNews] = useState([])
   const [modelComparison, setModelComparison] = useState(null)
   const [modelComparisonLoading, setModelComparisonLoading] = useState(false)
   const [comparison, setComparison] = useState(null)
-  const [compareSymbols, setCompareSymbols] = useState('RELIANCE,TCS,INFY')
+  const [compareSymbols, setCompareSymbols] = useState('')
   useEffect(() => {
   async function fetchSchedulerStatus() {
     try {
@@ -46,13 +83,37 @@ function App() {
 
   return () => clearInterval(interval)
 }, [])
+useEffect(() => {
+  async function fetchMarketData() {
+    try {
+      const response = await fetch(
+        'http://127.0.0.1:8000/market-overview'
+      )
+
+      if (!response.ok) {
+        throw new Error('Unable to fetch market data')
+      }
+
+      const data = await response.json()
+      setMarketData(data)
+
+    } catch (error) {
+      console.error('Market data error:', error)
+    }
+  }
+
+  fetchMarketData()
+}, [])
   useEffect(() => {
   if (!chartRef.current || history.length === 0) return
+  const isPositiveTrend =
+  filteredHistory[filteredHistory.length - 1].close >=
+  filteredHistory[0].close
   const calculateMA = (period) => {
-  return history.map((item, index) => {
+  return filteredHistory.map((item, index) => {
     if (index < period - 1) return null
 
-    const values = history
+    const values = filteredHistory
       .slice(index - period + 1, index + 1)
       .map(stock => stock.close)
 
@@ -62,56 +123,206 @@ function App() {
 
   Plotly.newPlot(
     chartRef.current,
-    [
-      {
-        x: history.map(item => item.date),
-        y: history.map(item => item.close),
-        type: 'scatter',
-        mode: 'lines',
-        name: 'Closing Price',
-        line: {
-          color: '#38bdf8',
-          width: 3
-        }
-      },
-      {
-        x: history.map(item => item.date),
-        y: calculateMA(5),
-        type: 'scatter',
-        mode: 'lines',
-        name: '5-Day Moving Average',
-        line: {
-          color: '#22c55e',
-          width: 2
-        }
-      },
-      {
-        x: history.map(item => item.date),
-        y: calculateMA(20),
-        type: 'scatter',
-        mode: 'lines',
-        name: '20-Day Moving Average',
-        line: {
-          color: '#f59e0b',
-          width: 2
-        }
-      },
-    ],
-    {
-      title: '90-Day Stock Price History',
-      paper_bgcolor: '#111c2e',
-      plot_bgcolor: '#111c2e',
-      font: { color: '#ffffff' },
-      xaxis: { title: 'Date', gridcolor: '#263449' },
-      yaxis: { title: 'Price (₹)', gridcolor: '#263449' },
-      autosize: true,
-      margin: { t: 60, l: 65, r: 25, b: 60 }
+   [
+  {
+    x: filteredHistory.map(item => item.date),
+    y: filteredHistory.map(item => item.close),
+    type: 'scatter',
+    mode: 'lines',
+    fill: 'tozeroy',
+    fillcolor: isPositiveTrend
+    ? 'rgba(22, 163, 106, 0.08)'
+    : 'rgba(224, 68, 68, 0.08)',
+    name: 'Closing Price',
+    hovertemplate: '<b>Closing Price</b><br>₹%{y:.2f}<extra></extra>',
+    line: {
+      color: isPositiveTrend ? '#16a36a' : '#e04444',
+      width: 3,
+      shape: 'linear'
+    }
+  },
+  {
+    x: [filteredHistory[filteredHistory.length - 1].date],
+    y: [filteredHistory[filteredHistory.length - 1].close],
+    type: 'scatter',
+    mode: 'markers',
+    name: 'Latest Price',
+    marker: {
+      color: isPositiveTrend ? '#16a36a' : '#e04444',
+      size: 10,
+      line: {
+        color: '#ffffff',
+        width: 2
+      }
     },
-    { responsive: true }
+    hovertemplate: '<b>Latest Price</b><br>₹%{y:.2f}<extra></extra>'
+  },
+  {
+    x: filteredHistory.map(item => item.date),
+    y: calculateMA(5),
+    type: 'scatter',
+    mode: 'lines',
+    name: '5-Day Moving Average',
+    hovertemplate: '<b>5-Day Average</b><br>₹%{y:.2f}<extra></extra>',
+    line: {
+      color: '#3b82f6',
+      width: 2,
+      shape: 'linear'
+    }
+  },
+  {
+    x: filteredHistory.map(item => item.date),
+    y: calculateMA(20),
+    type: 'scatter',
+    mode: 'lines',
+    name: '20-Day Moving Average',
+    hovertemplate: '<b>20-Day Average</b><br>₹%{y:.2f}<extra></extra>',
+    line: {
+      color: '#f59e0b',
+      width: 2,
+      shape: 'linear'
+    }
+  }
+],
+   
+{
+  title: {
+    text: 'Stock Price Performance',
+    font: {
+      size: 20,
+      color: '#172033'
+    },
+    x: 0.02,
+    xanchor: 'left'
+  },
+
+  paper_bgcolor: '#ffffff',
+  plot_bgcolor: '#ffffff',
+
+  font: {
+    family: 'Arial, sans-serif',
+    color: '#526078',
+    size: 12
+  },
+
+ hovermode: 'x unified',
+
+hoverlabel: {
+  bgcolor: '#ffffff',
+  bordercolor: '#3b82f6',
+  font: {
+    family: 'Arial, sans-serif',
+    size: 13,
+    color: '#172033'
+  },
+  namelength: -1
+},
+  hoverlabel: {
+  bgcolor: '#ffffff',
+  bordercolor: '#dfe5ee',
+  font: {
+    family: 'Arial, sans-serif',
+    size: 13,
+    color: '#172033'
+  },
+  namelength: -1
+},
+
+  xaxis: {
+  title: '',
+  showgrid: false,
+  showline: true,
+  linecolor: '#e5eaf1',
+  showspikes: true,
+  spikemode: 'across',
+  tickfont: { color: '#8490a3', size: 11 },
+  zeroline: false,
+  rangeslider: { visible: false }
+},
+
+  yaxis: {
+  title: 'Price (₹)',
+  showgrid: true,
+  gridcolor: '#e9eef5',
+  gridwidth: 1,
+  showspikes: true,
+  range: [
+  Math.min(...filteredHistory.map(item => item.close)) * 0.98,
+  Math.max(...filteredHistory.map(item => item.close)) * 1.02
+  ],
+  spikemode: 'across',
+  linecolor: '#e5eaf1',
+  tickfont: { color: '#8490a3', size: 11 },
+  zeroline: false,
+  side: 'left'
+},
+
+  
+legend: {
+  orientation: 'h',
+  y: -0.22,
+  x: 0,
+  xanchor: 'left',
+  font: {
+    size: 12,
+    color: '#526078'
+  },
+  bgcolor: 'rgba(255,255,255,0)',
+  borderwidth: 0,
+  itemwidth: 90
+},
+shapes: [
+  {
+    type: 'line',
+    xref: 'paper',
+    x0: 0,
+    x1: 1,
+    yref: 'y',
+    y0: filteredHistory[filteredHistory.length - 1].close,
+    y1: filteredHistory[filteredHistory.length - 1].close,
+    line: {
+      color: isPositiveTrend ? '#16a36a' : '#e04444',
+      width: 1.5,
+      dash: 'dash'
+    }
+  }
+],
+annotations: [
+  {
+    xref: 'paper',
+    x: 1.02,
+    yref: 'y',
+    y: filteredHistory[filteredHistory.length - 1].close,
+    text: `₹${filteredHistory[filteredHistory.length - 1].close.toFixed(2)}`,
+    showarrow: false,
+    xanchor: 'left',
+    bgcolor: isPositiveTrend ? '#16a36a' : '#e04444',
+    borderpad: 5,
+    font: {
+      color: '#ffffff',
+      size: 11
+    }
+  }
+],
+
+  autosize: true,
+
+  margin: {
+    t: 65,
+    l: 65,
+    r: 90,
+    b: 75
+  }
+},
+    {
+  responsive: true,
+  displaylogo: false,
+  displayModeBar: 'hover'
+}
   )
 
   return () => Plotly.purge(chartRef.current)
-}, [history])
+}, [filteredHistory])
 
 async function handleManualUpdate() {
   try {
@@ -274,70 +485,267 @@ async function compareStocks() {
 }
 
 
+const calculateInvestmentVerdict = () => {
+  if (!stock || !prediction || !modelComparison) {
+    return null
+  }
+
+  let score = 0
+  let reasons = []
+
+  // 1. ML Prediction
+  if (prediction.predicted_direction === 'UP') {
+    score += 2
+    reasons.push('ML prediction indicates upward movement.')
+  } else {
+    score -= 2
+    reasons.push('ML prediction indicates downward movement.')
+  }
+
+  // 2. RSI Analysis
+  const rsi = Number(stock.rsi)
+
+  if (stock.rsi !== null && stock.rsi !== undefined) {
+    if (rsi >= 30 && rsi <= 60) {
+      score += 1
+      reasons.push('RSI indicates healthy momentum.')
+    } else if (rsi > 70) {
+      score -= 1
+      reasons.push('RSI indicates an overbought condition.')
+    } else if (rsi < 30) {
+      reasons.push('RSI indicates an oversold condition.')
+    }
+  }
+
+  // 3. Moving Average Analysis
+  const ma5 = Number(stock.moving_average_5)
+  const ma20 = Number(stock.moving_average_20)
+
+  if (
+    stock.moving_average_5 != null &&
+    stock.moving_average_20 != null
+  ) {
+    if (ma5 > ma20) {
+      score += 1
+      reasons.push('Short-term trend is bullish.')
+    } else if (ma5 < ma20) {
+      score -= 1
+      reasons.push('Short-term trend is bearish.')
+    }
+  }
+
+  // 4. Daily Price Movement
+  const change = Number(stock.change)
+
+  if (stock.change != null) {
+    if (change > 0) {
+      score += 1
+      reasons.push('Stock has positive daily movement.')
+    } else if (change < 0) {
+      score -= 1
+      reasons.push('Stock has negative daily movement.')
+    }
+  }
+
+  // 5. Final Verdict
+  let verdict = 'HOLD'
+
+  if (score >= 3) {
+    verdict = 'BUY'
+  } else if (score <= -3) {
+    verdict = 'SELL'
+  }
+
+  return { verdict, score, reasons }
+}
+
+
   return (
-    <div className="app">
-      <header className="header">
-        <h1>Growth<span>Lens</span></h1>
-        <p>AI-Powered Stock Market Assistant</p>
-      </header>
+    <div className="app-layout">
+      <aside className="sidebar">
+  <h2 className="sidebar-logo">
+    Growth<span>Lens</span>
+  </h2>
+
+  <nav className="sidebar-nav">
+
+    <a href="#dashboard"
+      className={`nav-link ${activeSection === 'dashboard' ? 'active' : ''}`}
+      onClick={() => setActiveSection('dashboard')}>
+      <span>▦</span> Dashboard
+    </a>
+
+    <a href="#stock-analysis"
+      className={`nav-link ${activeSection === 'stock-analysis' ? 'active' : ''}`}
+      onClick={() => setActiveSection('stock-analysis')}>
+      <span>↗</span> Stock Analysis
+    </a>
+
+    <a href="#comparison"
+      className={`nav-link ${activeSection === 'comparison' ? 'active' : ''}`}
+      onClick={() => setActiveSection('comparison')}>
+      <span>⇄</span> Compare Stocks
+    </a>
+
+    <a href="#predictions"
+      className={`nav-link ${activeSection === 'predictions' ? 'active' : ''}`}
+      onClick={() => setActiveSection('predictions')}>
+      <span>✧</span> AI Predictions
+    </a>
+
+    <a href="#news"
+      className={`nav-link ${activeSection === 'news' ? 'active' : ''}`}
+      onClick={() => setActiveSection('news')}>
+      <span>▤</span> Market News
+    </a>
+
+    <a href="#automation"
+      className={`nav-link ${activeSection === 'automation' ? 'active' : ''}`}
+      onClick={() => setActiveSection('automation')}>
+      <span>⟳</span> Automation
+    </a>
+
+  </nav>
+
+  <div className="sidebar-footer">
+    <div className="footer-line"></div>
+    <p>GrowthLens</p>
+    <span>AI Stock Assistant · v1.0</span>
+  </div>
+</aside>
+
+    <div className="app" id="dashboard">
+ <header className="header">
+  <h1>Welcome to <span>Growth<span>Lens</span></span></h1>
+  <p>Your intelligent companion for smarter stock market insights.</p>
+  <p className="header-tagline">
+  Understand the market. Analyse stocks. Make informed decisions.
+</p>
+</header>
+
+<section className="market-overview">
+  <div className="section-heading">
+  <div className="market-heading">
+    <div>
+      <h2>Market Overview</h2>
+      <p>Indian indices, commodities & currency</p>
+    </div>
+
+    <span className={`market-status ${
+      marketStatus === 'Scheduled trading hours'
+        ? 'status-open'
+        : marketStatus === 'Data unavailable'
+          ? 'status-unavailable'
+          : 'status-closed'
+    }`}>
+      <span className="status-dot"></span>
+      {marketStatus}
+    </span>
+  </div>
+</div>
+
+  <div className="market-cards">
+    {['NIFTY 50', 'SENSEX', 'GOLD', 'SILVER', 'CRUDE OIL', 'USD/INR'].map((name) => {
+      const index = marketData?.[name]
+      const isPositive = index?.change >= 0
+
+      return (
+        <div className="market-card" key={name}>
+          <h3>{name}</h3>
+
+          <h2>
+            {index?.value != null
+              ? index.value.toLocaleString('en-IN', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2
+                })
+              : 'Loading...'}
+          </h2>
+          <p className="market-unit">
+            {name === 'NIFTY 50' || name === 'SENSEX'
+              ? 'Index points'
+              : name === 'GOLD' || name === 'SILVER'
+              ? 'USD / troy oz'
+              : name === 'CRUDE OIL'
+              ? 'USD / barrel'
+              : 'INR per USD'}
+          </p>
+
+          {index?.change != null ? (
+            <p className={isPositive ? 'market-positive' : 'market-negative'}>
+              {isPositive ? '▲' : '▼'} {Math.abs(index.change).toFixed(2)}
+              {' '}({index.change_percent > 0 ? '+' : ''}
+              {index.change_percent.toFixed(2)}%)
+            </p>
+          ) : (
+            <p>Market data unavailable</p>
+          )}
+        </div>
+      )
+    })}
+  </div>
+</section>
 
 
-<section className="scheduler-card">
-  <h2>Automation Monitor</h2>
 
-  {schedulerStatus ? (
-    <>
-      <p>
-        Status: {schedulerStatus.status.toUpperCase()}
-      </p>
+<section className="scheduler-card" id="automation">
+  <div className="scheduler-info">
+    <h2>Automation</h2>
+    <p>
+      <span className="automation-dot"></span>
+      {schedulerStatus
+        ? schedulerStatus.status.toUpperCase()
+        : 'Loading...'}
+    </p>
+  </div>
 
-      <p>
-        Update Interval: {schedulerStatus.interval}
-      </p>
+  <div className="scheduler-details">
+    <span>Update interval</span>
+    <strong>Every {schedulerStatus?.interval || '1 hour'}</strong>
+  </div>
 
-      <p>
-        Next Update: {schedulerStatus.next_update
-          ? new Date(schedulerStatus.next_update).toLocaleString()
-          : 'Not available'}
-      </p>
-    </>
-  ) : (
-    <p>Loading scheduler information...</p>
-  )}
+  <div className="scheduler-details">
+    <span>Tracked stocks</span>
+    <strong>10 companies</strong>
+  </div>
 
-  <button
-    onClick={handleManualUpdate}
-    disabled={manualUpdating}
-  >
-    {manualUpdating ? 'Updating Stocks...' : 'Update Stocks'}
+  <button onClick={handleManualUpdate} disabled={manualUpdating}>
+    {manualUpdating ? 'Updating...' : 'Update Now'}
   </button>
 
-  {updateMessage && (
-    <p>{updateMessage}</p>
-  )}
+  {updateMessage && <p>{updateMessage}</p>}
 </section>
 
 
 
       <main className="dashboard">
-        <section className="welcome">
-          <h2>Welcome to GrowthLens</h2>
-          <p>Understand the market. Analyse stocks. Make informed decisions.</p>
-        </section>
+        
 
-        <section className="search-box">
-          <input
-            type="text"
-            value={symbol}
-            onChange={(e) => setSymbol(e.target.value)}
-            placeholder="Enter stock symbol (e.g. RELIANCE)"
-          />
+        <section className="search-box" id="stock-analysis">
+         
+      <select
+        value={symbol}
+        onChange={(e) => setSymbol(e.target.value)}
+      >
+        <option value="">Select a stock</option>
+        <option value="RELIANCE">Reliance Industries</option>
+        <option value="TCS">Tata Consultancy Services</option>
+        <option value="INFY">Infosys</option>
+        <option value="HDFCBANK">HDFC Bank</option>
+        <option value="ICICIBANK">ICICI Bank</option>
+        <option value="SBIN">State Bank of India</option>
+        <option value="ITC">ITC Limited</option>
+        <option value="TMPV">Tata Motors Passenger Vehicles</option>
+        <option value="WIPRO">Wipro</option>
+        <option value="LT">Larsen & Toubro</option>
+      </select>
+
           <button onClick={analyseStock} disabled={loading}>
             {loading ? 'Analysing...' : 'Analyse Stock'}
           </button>
         </section>
 
-<section className="comparison-section">
+<section className="comparison-section" id="comparison">
   <h2>Stock Comparison</h2>
 
   <div className="search-box">
@@ -345,13 +753,14 @@ async function compareStocks() {
       type="text"
       value={compareSymbols}
       onChange={(e) => setCompareSymbols(e.target.value)}
-      placeholder="RELIANCE,TCS,INFY"
+      placeholder="e.g RELIANCE,TCS,INFY"
     />
 
     <button onClick={compareStocks}>
       Compare Stocks
     </button>
   </div>
+      
 
   {comparison && (
     <div>
@@ -399,12 +808,17 @@ async function compareStocks() {
             <div className="cards">
               <div className="card">
                 <h3>Current Price</h3>
-                <p>₹{stock.stock_data.price}</p>
+                <p className={Number(stock.stock_data.change) >= 0 ? 'stock-positive' : 'stock-negative'}>
+                  ₹{stock.stock_data.price}
+                </p>
               </div>
 
               <div className="card">
                 <h3>Daily Change</h3>
-                <p>{stock.stock_data.change}%</p>
+               <p className={Number(stock.stock_data.change) >= 0 ? 'stock-positive' : 'stock-negative'}>
+                {Number(stock.stock_data.change) > 0 ? '+' : ''}
+                {stock.stock_data.change}%
+              </p>
               </div>
 
               <div className="card">
@@ -430,6 +844,29 @@ async function compareStocks() {
             </div>
             <div className="card chart-card">
               <h3>Stock Price Chart</h3>
+              <div className="chart-range-controls">
+                {['1M', '3M', '6M', '1Y', 'ALL'].map((range) => (
+                  <button
+                    key={range}
+                    className={`chart-range-button ${chartRange === range ? 'active' : ''}`}
+                    onClick={() => setChartRange(range)}
+                  >
+                    {range}
+                  </button>
+                ))}
+                <button
+                className="chart-range-button"
+                onClick={() => {
+                  Plotly.relayout(chartRef.current, {
+                    'xaxis.autorange': true,
+                    'yaxis.autorange': true
+                  })
+                  setChartRange('3M')
+                }}
+                >
+                Reset Zoom
+              </button>
+              </div>
               <div
                 ref={chartRef}
                 style={{ width: '100%', height: '400px' }}
@@ -437,25 +874,38 @@ async function compareStocks() {
             </div>
 
 {prediction && (
-  <div className="prediction-section">
+  <div className="prediction-section" id="predictions">
     <h2>AI Stock Predictions</h2>
 
-    <div className="cards">
-      <div className="card">
-        <h3>Predicted Price</h3>
-        <p>₹{prediction.predicted_price}</p>
-      </div>
+   <div className="cards">
+  <div className="card">
+    <h3>Predicted Price</h3>
+    <p style={{
+      color: prediction.predicted_direction === 'UP' ? '#16a36a' : '#ef4444'
+    }}>
+      ₹{prediction.predicted_price}
+    </p>
+  </div>
 
-      <div className="card">
-        <h3>Predicted Direction</h3>
-        <p>{prediction.predicted_direction}</p>
-      </div>
+  <div className="card">
+    <h3>Predicted Direction</h3>
+    <p style={{
+      color: prediction.predicted_direction === 'UP' ? '#16a36a' : '#ef4444'
+    }}>
+      {prediction.predicted_direction}
+    </p>
+  </div>
 
-      <div className="card">
-        <h3>Historical Accuracy</h3>
-        <p>{prediction.historical_direction_accuracy}%</p>
-      </div>
-    </div>
+  <div className="card">
+    <h3>Historical Accuracy</h3>
+    <p style={{ color: '#3b82f6'}}>
+      {prediction.historical_direction_accuracy}%
+    </p>
+  </div>
+</div>
+
+
+
 
     {prediction.shap_explanations && (
       <div className="shap-card">
@@ -510,15 +960,98 @@ async function compareStocks() {
     <h3>ML Model Comparison</h3>
     <p>Compare the performance of two machine learning models.</p>
 
-    <div className="cards">
-      {Object.entries(modelComparison).map(([model, metrics]) => (
-        <div className="card" key={model}>
-          <h3>{model}</h3>
-          <p>MAE: {metrics.MAE}</p>
-          <p>Direction Accuracy: {metrics["Direction Accuracy"]}%</p>
+    
+<div className="model-comparison-grid">
+  {Object.entries(modelComparison).map(([model, metrics]) => (
+    <div className="model-card" key={model}>
+      <h3>{model}</h3>
+
+
+<div className="investment-verdict">
+  {calculateInvestmentVerdict() && (
+  <>
+  <h3> GrowthLens AI Investment Verdict</h3>
+
+  
+<div className={`verdict-result ${
+  calculateInvestmentVerdict()?.verdict === 'BUY'
+    ? 'verdict-buy'
+    : calculateInvestmentVerdict()?.verdict === 'SELL'
+      ? 'verdict-sell'
+      : 'verdict-hold'
+}`}>
+  {calculateInvestmentVerdict()?.verdict || 'HOLD'}
+</div>
+
+
+  <p className="verdict-description">
+    {prediction.predicted_direction === 'UP'
+      ? 'Our AI model predicts an upward price movement. The stock shows potential positive momentum.'
+      : 'Our AI model predicts a downward price movement. The stock may face negative price pressure.'}
+  </p>
+
+  <div className="verdict-details">
+    <span>AI Predicted Direction</span>
+    <strong>{prediction.predicted_direction}</strong>
+  </div>
+
+  <div className="verdict-details">
+    <span>Historical Direction Accuracy</span>
+    <strong>{prediction.historical_direction_accuracy}%</strong>
+  </div>
+
+  <small>
+    Educational insight based on model predictions, not guaranteed
+    investment advice. Consider other market indicators before trading.
+  </small>
+    </>
+)}
+</div>
+
+
+    
+      <div className="model-metric">
+        <span>Mean Absolute Error (MAE)</span>
+        <strong>{Number(metrics.MAE).toFixed(2)}</strong>
+      </div>
+
+<div className="mae-comparison">
+  <h3>MAE Performance</h3>
+  <p>Lower error indicates better prediction performance.</p>
+
+  {(() => {
+    const models = Object.entries(modelComparison)
+    const maxMAE = Math.max(...models.map(([, metrics]) => Number(metrics.MAE)))
+
+    return models.map(([model, metrics]) => (
+      <div className="mae-row" key={model}>
+        <div className="mae-label">
+          <span>{model}</span>
+          <strong>{Number(metrics.MAE).toFixed(2)}</strong>
         </div>
-      ))}
+
+        <div className="mae-track">
+          <div
+            className="mae-fill"
+            style={{
+              width: `${(Number(metrics.MAE) / maxMAE) * 100}%`
+            }}
+          />
+        </div>
+      </div>
+    ))
+  })()}
+</div>
+
+
+      <div className="model-metric">
+        <span>Direction Accuracy</span>
+        <strong>{Number(metrics["Direction Accuracy"]).toFixed(2)}%</strong>
+      </div>
     </div>
+  ))}
+</div>
+
   </div>
 )}
       </div>
@@ -535,7 +1068,7 @@ async function compareStocks() {
       
 
      
-<div className="card news-section">
+<div className="card news-section" id="news">
   <h3>Financial News & Sentiment</h3>
 
   {news.length === 0 ? (
@@ -573,25 +1106,9 @@ async function compareStocks() {
           </section>
         )}
 
-        <section className="cards">
-          <div className="card">
-            <h3>Stock Analysis</h3>
-            <p>Track prices and technical indicators.</p>
-          </div>
-          
-
-          <div className="card">
-            <h3>AI Predictions</h3>
-            <p>Explore machine learning-based forecasts.</p>
-          </div>
-          
-
-          <div className="card">
-            <h3>Market News</h3>
-            <p>Understand financial news and sentiment.</p>
-          </div>
-        </section>
+       
       </main>
+    </div>
     </div>
   )
 }

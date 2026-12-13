@@ -186,3 +186,51 @@ def generate_stock_insight(indicators):
         ),
         "disclaimer": "This is technical analysis, not financial advice."
     }
+def get_market_indices():
+
+    indices = {
+    "NIFTY 50": "^NSEI",
+    "SENSEX": "^BSESN",
+    "GOLD": "GC=F",
+    "SILVER": "SI=F",
+    "CRUDE OIL": "CL=F",
+    "USD/INR": "INR=X"
+}
+
+    market_data = {}
+
+    for name, symbol in indices.items():
+
+        try:
+            history = yf.Ticker(symbol).history(
+                period="5d",
+                interval="1d"
+            )
+
+            history = history["Close"].dropna()
+
+            if len(history) < 2:
+                raise ValueError("Insufficient market data.")
+
+            latest = float(history.iloc[-1])
+            previous = float(history.iloc[-2])
+
+            change = latest - previous
+            change_percent = (change / previous) * 100
+
+            market_data[name] = {
+                "value": round(latest, 2),
+                "change": round(change, 2),
+                "change_percent": round(change_percent, 2)
+            }
+
+        except Exception as e:
+            print(f"{name} data error: {e}")
+
+            market_data[name] = {
+                "value": None,
+                "change": None,
+                "change_percent": None
+            }
+
+    return market_data

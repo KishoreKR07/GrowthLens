@@ -6,7 +6,8 @@ from backend.stock_data import (
     get_stock_history,
     calculate_stock_indicators,
     compare_stocks,
-    generate_stock_insight
+    generate_stock_insight,
+    get_market_indices
 )
 
 from backend.news_data import get_stock_news
@@ -49,7 +50,16 @@ def home():
         "message": "Welcome to GrowthLens API!",
         "status": "Backend is working"
     }
+@app.get("/market-overview")
+def market_overview():
+    try:
+        return get_market_indices()
 
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Unable to fetch market data: {str(e)}"
+        )
 
 
 @app.get("/stock/{symbol}")
