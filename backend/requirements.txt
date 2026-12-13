@@ -1,0 +1,16 @@
+
+fastapi
+uvicorn
+yfinance
+pandas
+numpy
+scikit-learn
+lightgbm
+torch
+transformers
+feedparser
+shap
+arch
+psycopg2-binary
+apscheduler
+python-dotenv
