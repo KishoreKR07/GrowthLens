@@ -305,8 +305,8 @@ button:disabled {
 }
 
 .comparison-section .cards .card p {
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .comparison-section .cards .card .best-stock-name {
@@ -1432,7 +1432,7 @@ border-right: 1px solid #e8edf4;
 }
 
 .comparison-results .cards .card p {
-  color: #111827 !important;
+  -webkit-text-fill-color: currentColor !important;
 }
 
 .comparison-results .cards .card .best-stock-percentage {
@@ -1462,12 +1462,10 @@ border-right: 1px solid #e8edf4;
 }
 
 .comparison-section .comparison-results .cards > .card p {
-  color: #111827 !important;
-  -webkit-text-fill-color: #111827 !important;
+  -webkit-text-fill-color: currentColor !important;
   opacity: 1 !important;
   visibility: visible !important;
 }
-
 .comparison-section .comparison-results .best-performer-card .best-stock-name {
   color: #111827 !important;
   -webkit-text-fill-color: #111827 !important;
@@ -1492,4 +1490,16 @@ border-right: 1px solid #e8edf4;
   .comparison-section .comparison-results .cards {
     grid-template-columns: 1fr !important;
   }
+}
+/* Stock comparison profit and loss colours */
+.comparison-section .stock-performance.positive {
+  color: #16a34a !important;
+  -webkit-text-fill-color: #16a34a !important;
+  font-weight: 800 !important;
+}
+
+.comparison-section .stock-performance.negative {
+  color: #ef4444 !important;
+  -webkit-text-fill-color: #ef4444 !important;
+  font-weight: 800 !important;
 }
