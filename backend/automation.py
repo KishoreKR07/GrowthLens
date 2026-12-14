@@ -5,7 +5,7 @@ from backend.stock_data import (
     get_stock_history,
     calculate_stock_indicators
 )
-from backend.prediction import predict_stock
+
 from backend.database import save_stock_analysis
 
 
@@ -24,7 +24,11 @@ STOCK_SYMBOLS = [
 
 
 def update_all_stocks():
+
+    from backend.prediction import predict_stock
+
     print("\nGrowthLens automatic update started!")
+
     successful = []
     failed = []
 

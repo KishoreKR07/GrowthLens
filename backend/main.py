@@ -11,10 +11,7 @@ from backend.stock_data import (
 )
 
 from backend.news_data import get_stock_news
-from backend.prediction import (
-    predict_stock,
-    compare_advanced_models
-)
+
 from backend.database import save_stock_analysis
 from backend.automation import (
     start_scheduler,
@@ -66,6 +63,7 @@ def market_overview():
 def get_stock(symbol: str):
 
     try:
+        from backend.prediction import predict_stock
         history = get_stock_history(symbol)
 
         indicators = calculate_stock_indicators(history)
@@ -152,6 +150,7 @@ def stock_news(symbol: str):
 def stock_prediction(symbol: str):
 
     try:
+        from backend.prediction import predict_stock
         history = get_stock_history(symbol)
 
         prediction = predict_stock(history)
@@ -218,15 +217,16 @@ def manual_stock_update():
 def compare_models(symbol: str):
 
     try:
-        history = get_stock_history(symbol)
+            from backend.prediction import compare_advanced_models
+            history = get_stock_history(symbol)
 
-        results = compare_advanced_models(history)
+            results = compare_advanced_models(history)
 
-        return {
-            "symbol": symbol.upper(),
-            "model_comparison": results,
-            "status": "success"
-        }
+            return {
+                "symbol": symbol.upper(),
+                "model_comparison": results,
+                "status": "success"
+            }
 
     except Exception as e:
         raise HTTPException(

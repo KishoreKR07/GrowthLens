@@ -1,11 +1,20 @@
 
-from transformers import pipeline
+sentiment_analyzer = None
 
-# Load the FinBERT financial sentiment model
-sentiment_analyzer = pipeline(
-    "text-classification",
-    model="ProsusAI/finbert"
-)
+
+def get_sentiment_analyzer():
+    global sentiment_analyzer
+
+    if sentiment_analyzer is None:
+        from transformers import pipeline
+
+        sentiment_analyzer = pipeline(
+            "text-classification",
+            model="ProsusAI/finbert",
+            device=-1
+        )
+
+    return sentiment_analyzer
 
 
 def analyze_sentiment(text):
@@ -18,7 +27,8 @@ def analyze_sentiment(text):
         }
 
     try:
-        result = sentiment_analyzer(text[:512])[0]
+        analyzer = get_sentiment_analyzer()
+        result = analyzer(text[:512])[0]
 
         return {
             "sentiment": result["label"].capitalize(),

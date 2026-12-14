@@ -1,15 +1,8 @@
 
 import numpy as np
 import pandas as pd
-import shap
 
-from sklearn.ensemble import (
-    RandomForestRegressor,
-    RandomForestClassifier,
-    GradientBoostingRegressor,
-    GradientBoostingClassifier
-)
-from sklearn.metrics import mean_absolute_error, accuracy_score
+
 
 
 
@@ -96,6 +89,14 @@ def prepare_advanced_stock_data(history):
 
 def predict_stock(history):
 
+    from sklearn.ensemble import (
+        RandomForestRegressor,
+        RandomForestClassifier,
+        GradientBoostingRegressor,
+        GradientBoostingClassifier
+    )
+    from sklearn.metrics import mean_absolute_error, accuracy_score
+
     if history is None or history.empty:
         raise ValueError("No historical stock data available.")
 
@@ -108,6 +109,7 @@ def predict_stock(history):
 
     if len(X) < 50:
         raise ValueError("Not enough historical data for prediction")
+            
 
     # Time-based training and testing
     split = int(len(X) * 0.8)
@@ -194,27 +196,37 @@ def predict_stock(history):
         "shap_explanations": shap_explanations
     }
 def explain_stock_prediction(model, latest_features):
+        import shap
 
-    explainer = shap.TreeExplainer(model)
+        explainer = shap.TreeExplainer(model)
 
-    shap_values = explainer.shap_values(
-        latest_features
-    )
+        shap_values = explainer.shap_values(
+            latest_features
+        )
 
-    feature_names = latest_features.columns.tolist()
+        feature_names = latest_features.columns.tolist()
 
-    explanations = {}
+        explanations = {}
 
-    for name, value in zip(
-        feature_names,
-        shap_values[0]
-    ):
-        explanations[name] = round(float(value), 4)
+        for name, value in zip(
+            feature_names,
+            shap_values[0]
+        ):
+            explanations[name] = round(float(value), 4)
 
 
-    return explanations
+        return explanations
 
 def compare_advanced_models(history):
+
+    from sklearn.ensemble import (
+        RandomForestRegressor,
+        RandomForestClassifier,
+        GradientBoostingRegressor,
+        GradientBoostingClassifier
+    )
+    from sklearn.metrics import mean_absolute_error, accuracy_score
+
     if history is None or history.empty:
         raise ValueError("No historical stock data available.")
 
