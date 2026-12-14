@@ -62,7 +62,7 @@ const marketStatus = !hasMarketData
   async function fetchSchedulerStatus() {
     try {
       const response = await fetch(
-        'http://127.0.0.1:8000/scheduler-status'
+        'https://growthlens-85l5.onrender.com/scheduler-status'
       )
 
       if (!response.ok) {
@@ -87,7 +87,7 @@ useEffect(() => {
   async function fetchMarketData() {
     try {
       const response = await fetch(
-        'http://127.0.0.1:8000/market-overview'
+        'https://growthlens-85l5.onrender.com/market-overview'
       )
 
       if (!response.ok) {
@@ -330,7 +330,7 @@ async function handleManualUpdate() {
     setUpdateMessage('')
 
     const response = await fetch(
-      'http://127.0.0.1:8000/update-stocks',
+      'https://growthlens-85l5.onrender.com/update-stocks',
       { method: 'POST' }
     )
 
@@ -344,7 +344,7 @@ async function handleManualUpdate() {
 
     // Refresh scheduler information
     const statusResponse = await fetch(
-      'http://127.0.0.1:8000/scheduler-status'
+      'https://growthlens-85l5.onrender.com/scheduler-status'
     )
 
     if (statusResponse.ok) {
@@ -407,7 +407,7 @@ useEffect(() => {
 
     try {
       const response = await fetch(
-        `http://127.0.0.1:8000/stock/${symbol.trim().toUpperCase()}`
+        `https://growthlens-85l5.onrender.com/stock/${symbol.trim().toUpperCase()}`
       )
 
       if (!response.ok) {
@@ -417,7 +417,7 @@ useEffect(() => {
       const data = await response.json()
       setStock(data)
       const historyResponse = await fetch(
-  `http://127.0.0.1:8000/history/${symbol.trim().toUpperCase()}`
+  `https://growthlens-85l5.onrender.com/history/${symbol.trim().toUpperCase()}`
 )
 
 if (!historyResponse.ok) {
@@ -427,7 +427,7 @@ if (!historyResponse.ok) {
 const historyData = await historyResponse.json()
 setHistory(historyData.history)
 const predictionResponse = await fetch(
-  `http://127.0.0.1:8000/predict/${symbol.trim().toUpperCase()}`
+  `https://growthlens-85l5.onrender.com/predict/${symbol.trim().toUpperCase()}`
 )
 
 if (!predictionResponse.ok) {
@@ -437,7 +437,7 @@ if (!predictionResponse.ok) {
 const predictionData = await predictionResponse.json()
 setPrediction(predictionData.prediction)
 const modelComparisonResponse = await fetch(
-  `http://127.0.0.1:8000/compare-models/${symbol.trim().toUpperCase()}`
+  `https://growthlens-85l5.onrender.com/compare-models/${symbol.trim().toUpperCase()}`
 )
 
 if (!modelComparisonResponse.ok) {
@@ -447,7 +447,7 @@ if (!modelComparisonResponse.ok) {
 const modelComparisonData = await modelComparisonResponse.json()
 setModelComparison(modelComparisonData.model_comparison)
 const newsResponse = await fetch(
-  `http://127.0.0.1:8000/news/${symbol.trim().toUpperCase()}`
+  `https://growthlens-85l5.onrender.com/news/${symbol.trim().toUpperCase()}`
 )
 
 if (!newsResponse.ok) {
@@ -469,7 +469,7 @@ async function compareStocks() {
     setComparison(null)
 
     const response = await fetch(
-      `http://127.0.0.1:8000/compare?symbols=${encodeURIComponent(compareSymbols)}`
+      `https://growthlens-85l5.onrender.com/compare?symbols=${encodeURIComponent(compareSymbols)}`
     )
 
     if (!response.ok) {
