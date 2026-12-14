@@ -763,7 +763,7 @@ const calculateInvestmentVerdict = () => {
       
 
   {comparison && (
-    <div>
+   <div className="comparison-results">
     <div className="cards">
       {Object.entries(comparison.comparison).map(
         ([name, performance]) => (
@@ -779,11 +779,15 @@ const calculateInvestmentVerdict = () => {
         )
       )}
 
-      <div className="card">
-        <h3>Best Performer</h3>
-        <p>{comparison.best_performer}</p>
-        <p>{comparison.best_performance}%</p>
-      </div>
+     
+<div className="card best-performer-card">
+  <h3>Best Performer</h3>
+  <p className="best-stock-name">{comparison.best_performer}</p>
+  <p className="best-stock-percentage">
+    {comparison.best_performance}%
+  </p>
+</div>
+
     </div>
     
       <div
